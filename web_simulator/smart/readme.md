@@ -1,1 +1,1 @@
-yemehub.github.io/school/web_simulator/smart/
+https://yemehub.github.io/school/web_simulator/smart/
