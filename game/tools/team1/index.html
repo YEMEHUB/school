@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수업용 팀뽑기</title>
+<style>
+:root {
+  color-scheme: dark;
+  font-family: system-ui, "Malgun Gothic", sans-serif;
+  color: #effff5;
+  background: #081511;
+  --mint: #87ffae;
+  --muted: #a5c7b8;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 74% 0%, #20583a 0%, transparent 52%),
+    repeating-linear-gradient(0deg, #a1ffb808 0 1px, transparent 1px 32px),
+    repeating-linear-gradient(90deg, #a1ffb808 0 1px, transparent 1px 32px);
+}
+main { width: min(1024px, calc(100% - 36px)); margin: auto; padding: clamp(28px, 6vw, 76px) 0; }
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(28px, 6vw, 68px);
+  border: 1px solid #4c9c69;
+  border-radius: 22px 22px 6px 6px;
+  background: linear-gradient(110deg, #101e19 24%, #122c20 62%, #204b31);
+}
+.hero h1 { position: relative; margin: 0; font-size: clamp(48px, 10vw, 110px); line-height: .98; letter-spacing: -.08em; font-weight: 950; }
+.hero h1 span { display: block; color: var(--mint); text-shadow: 0 0 28px #87ffae3d; }
+.hero p { position: relative; margin: 20px 0 0; color: #d1eadc; font-weight: 600; word-break: keep-all; }
+.hero-art {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  right: clamp(-84px, 3vw, 48px);
+  width: clamp(230px, 34vw, 380px);
+  aspect-ratio: 1;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  border: 1px dashed #a0ffb575;
+  border-radius: 50%;
+  background:
+    linear-gradient(transparent 49.8%, #a0ffb550 50%, transparent 50.2%),
+    linear-gradient(90deg, transparent 49.8%, #a0ffb550 50%, transparent 50.2%),
+    radial-gradient(circle, #8fffaa35, transparent 66%);
+}
+.hero-art::before, .hero-art::after { content: ""; position: absolute; border: 1px solid #a0ffb575; width: 78%; aspect-ratio: 1; border-radius: 50%; }
+.hero-art::after { width: 42%; }
+.hero-art span { position: relative; z-index: 1; font-size: clamp(48px, 8vw, 96px); color: var(--mint); filter: drop-shadow(0 0 20px #87ffae); }
+.panel { background: #10231c; border: 1px solid #375a47; border-radius: 6px 6px 18px 18px; padding: clamp(16px, 3vw, 28px); margin-top: 8px; }
+.controls { display: grid; grid-template-columns: 1fr 1fr 1.25fr; align-items: end; gap: 14px; }
+label { display: grid; gap: 7px; font-weight: 750; }
+select, button { width: 100%; min-height: 52px; padding: 10px 14px; border-radius: 8px; font: inherit; }
+select { background: #0a1913; color: inherit; border: 1px solid #56826c; }
+button { cursor: pointer; color: #082612; background: var(--mint); border: 1px solid #aaffc4; box-shadow: 0 4px #42995d; font-weight: 900; }
+button:hover { background: #b3ffc9; }
+button:active { translate: 0 3px; box-shadow: 0 1px #42995d; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.heading { display: flex; gap: 6px 16px; align-items: baseline; flex-wrap: wrap; margin: 32px 0 14px; }
+h2, .heading p { margin: 0; }
+.heading p { color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 12px; }
+.grid:empty { display: block; min-height: 90px; border: 1px dashed #4c735e; border-radius: 12px; background: #0a191399; }
+.team {
+  --accent: #83ffad;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 14%, #102019), #0d1e17 65%);
+  border: 1px solid #3c6352;
+  border-top: 3px solid var(--accent);
+  border-radius: 10px;
+  padding: 16px;
+  animation: reveal 390ms cubic-bezier(.2,.8,.3,1.2) both;
+  animation-delay: var(--delay);
+}
+.team:nth-child(2) { --accent: #78eaff; }
+.team:nth-child(3) { --accent: #ffe584; }
+.team:nth-child(4) { --accent: #c9b2ff; }
+.team:nth-child(5) { --accent: #ffb4d5; }
+.team:nth-child(6) { --accent: #ffbd89; }
+.team h3 { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--accent); font-size: 23px; }
+.team small { color: #e4f2eb; font-size: 14px; font-weight: 600; }
+.team ul { display: flex; flex-wrap: wrap; gap: 7px; list-style: none; padding: 0; margin: 0; }
+.team li { display: grid; place-items: center; min-width: 37px; min-height: 36px; padding: 2px 5px; border-radius: 7px; border: 1px solid #577367; background: #10271d; font-weight: 800; font-variant-numeric: tabular-nums; }
+@keyframes reveal { from { opacity: 0; transform: translateY(13px) scale(.97); } to { opacity: 1; transform: none; } }
+@media (max-width: 560px) {
+  .controls { grid-template-columns: 1fr 1fr; }
+  button { grid-column: 1 / -1; }
+  .hero-art { opacity: .42; }
+}
+@media (prefers-reduced-motion: reduce) { .team { animation: none; } }
+.mode { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0 0 16px; padding: 0; border: 0; }
+.mode legend { margin-bottom: 8px; padding: 0; color: var(--muted); }
+.mode label { display: flex; align-items: center; gap: 7px; min-height: 32px; cursor: pointer; }
+.mode input { accent-color: var(--mint); }
+[hidden] { display: none !important; }
+#roster { margin-bottom: 16px; }
+#roster textarea {
+  width: 100%;
+  min-height: 132px;
+  padding: 12px;
+  resize: vertical;
+  border: 1px solid #56826c;
+  border-radius: 8px;
+  background: #0a1913;
+  color: inherit;
+  font: inherit;
+}
+#roster p { margin: 6px 0 0; color: var(--muted); }
+#roster #roster-error { color: #ffb4a9; }
+.team li { overflow-wrap: anywhere; max-width: 100%; }
+</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <div class="hero-art" aria-hidden="true"><span>✦</span></div>
+    <h1>팀뽑기 <span>아레나</span></h1>
+    <p>번호나 이름으로 무작위 팀을 뽑아 보세요.</p>
+  </header>
+  <form id="draw" class="panel">
+    <fieldset class="mode">
+      <legend>뽑기 방식</legend>
+      <label><input type="radio" name="mode" value="numbers" checked> 번호로 뽑기</label>
+      <label><input type="radio" name="mode" value="names" id="name-mode"> 이름으로 뽑기</label>
+    </fieldset>
+    <div id="roster" hidden>
+      <label>학생 이름 <textarea id="names" rows="5" aria-describedby="roster-help roster-error"></textarea></label>
+      <p id="roster-help">한 줄에 한 명씩 입력하세요. 최대 30명 · 입력 <output id="name-count">0</output>명</p>
+      <p id="roster-error" role="alert" hidden></p>
+    </div>
+    <div class="controls">
+      <label id="student-count">학생 수 <select id="students"></select></label>
+      <label>조 수 <select id="teams"></select></label>
+      <button type="submit" class="primary" id="launch"><span aria-hidden="true">▶</span> 팀 뽑기</button>
+    </div>
+  </form>
+  <section aria-labelledby="result-title">
+    <div class="heading">
+      <h2 id="result-title">추첨 결과</h2>
+      <p id="summary" role="status">팀 뽑기를 누르면 결과가 표시됩니다.</p>
+    </div>
+    <div id="results" class="grid"></div>
+  </section>
+</main>
+<script>
+'use strict';
+const students = document.querySelector('#students');
+const teams = document.querySelector('#teams');
+const results = document.querySelector('#results');
+const summary = document.querySelector('#summary');
+const launch = document.querySelector('#launch');
+const form = document.querySelector('#draw');
+const nameMode = document.querySelector('#name-mode');
+const roster = document.querySelector('#roster');
+const names = document.querySelector('#names');
+const nameCount = document.querySelector('#name-count');
+const rosterError = document.querySelector('#roster-error');
+const studentCountField = document.querySelector('#student-count');
+
+function rosterNames() {
+  return names.value.split('\n').map(name => name.trim()).filter(Boolean);
+}
+
+function clearRosterError() {
+  names.removeAttribute('aria-invalid');
+  rosterError.hidden = true;
+}
+
+function updateMode() {
+  roster.hidden = !nameMode.checked;
+  studentCountField.hidden = nameMode.checked;
+  clearRosterError();
+}
+
+form.addEventListener('change', event => {
+  if (event.target.name === 'mode') updateMode();
+});
+names.addEventListener('input', () => {
+  nameCount.value = rosterNames().length;
+  clearRosterError();
+});
+updateMode();
+
+function fillOptions(select, maximum, unit, initial) {
+  for (let count = 1; count <= maximum; count++) {
+    select.add(new Option(count + unit, count));
+  }
+  select.value = initial;
+}
+
+fillOptions(students, 30, '명', 24);
+fillOptions(teams, 6, '조', 4);
+
+function drawTeams(studentCount, teamCount) {
+  const numbers = Array.from({ length: studentCount }, (_, index) => index + 1);
+  for (let index = numbers.length - 1; index > 0; index--) {
+    const swap = Math.floor(Math.random() * (index + 1));
+    [numbers[index], numbers[swap]] = [numbers[swap], numbers[index]];
+  }
+  const groups = Array.from({ length: teamCount }, () => []);
+  const firstTeam = Math.floor(Math.random() * teamCount);
+  numbers.forEach((number, index) => groups[(firstTeam + index) % teamCount].push(number));
+  return groups.map(group => group.sort((a, b) => a - b));
+}
+
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  const enteredNames = nameMode.checked ? rosterNames() : [];
+  const studentCount = nameMode.checked ? enteredNames.length : Number(students.value);
+  if (studentCount < 1 || studentCount > 30) {
+    rosterError.textContent = '학생 이름을 1명 이상, 30명 이하로 입력하세요.';
+    rosterError.hidden = false;
+    names.setAttribute('aria-invalid', 'true');
+    names.focus();
+    return;
+  }
+  const teamCount = Number(teams.value);
+  const groups = drawTeams(studentCount, teamCount);
+  results.replaceChildren(...groups.map((group, index) => {
+    const card = document.createElement('article');
+    card.className = 'team';
+    card.style.setProperty('--delay', (index * 85) + 'ms');
+    const title = document.createElement('h3');
+    title.textContent = (index + 1) + '조';
+    const count = document.createElement('small');
+    count.textContent = group.length + '명';
+    title.append(count);
+    card.append(title);
+
+    if (group.length > 0) {
+      const list = document.createElement('ul');
+      group.forEach(number => {
+        const item = document.createElement('li');
+        item.textContent = nameMode.checked ? enteredNames[number - 1] : number;
+        list.append(item);
+      });
+      card.append(list);
+    }
+    return card;
+  }));
+  launch.lastChild.textContent = ' 다시 뽑기';
+  summary.textContent = studentCount + '명 · ' + teamCount + '조 배정 완료';
+});
+</script>
+</body>
+</html>
