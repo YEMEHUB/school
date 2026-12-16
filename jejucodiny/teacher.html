@@ -106,6 +106,7 @@ body.present #right h2{font-size:clamp(18px, 1.6vw, 30px);}
 .num-card.fresh{animation:freshDot 1.2s ease-in-out 3;} @keyframes freshDot{50%{background:#e0f2fe;}}
 #keyBtn{font:inherit;font-size:.65em;font-weight:800;border:1px solid #cbd5e1;border-radius:8px;padding:.35em .55em;background:#fff;color:#334155;cursor:pointer;}
 #authBox .card{max-width:480px;text-align:left;} #authBox input{display:block;width:100%;padding:12px;border:1px solid #94a3b8;border-radius:8px;font:inherit;margin:12px 0;box-sizing:border-box;} #authBox .ghost{margin-top:8px;}
+#authBox .rememberKey{display:flex;align-items:center;gap:8px;font-size:.9em;line-height:1.5;margin:8px 0;} #authBox .rememberKey input{width:auto;display:inline-block;margin:0;accent-color:#287a65;}
 #authMsg{min-height:1.6em;color:#b45309;font-size:.9em;overflow-wrap:anywhere;}
 </style>
 </head>
@@ -136,7 +137,7 @@ body.present #right h2{font-size:clamp(18px, 1.6vw, 30px);}
 <div id="show" class="overlay planPop"><div class="card" id="showCard"></div></div>
 <div id="resetBox" class="overlay"><div class="card"><h1 id="resetTitle">↺ 초기화할까요?</h1><p id="resetTxt">학생들이 보낸 기록이 모두 지워지고 되돌릴 수 없어요.</p>
   <div id="resetMsg"></div><button class="primary" id="resetGo" style="background:#e0533d">지우기</button> <button class="ghost" id="resetNo">취소</button></div></div>
-<div id="authBox" class="overlay"><div class="card"><h1>🔑 선생님 접속</h1><p>Apps Script의 setup 실행 로그에 표시된 교사용 접속키를 입력하세요.</p><form id="authForm"><input id="teacherKey" type="password" autocomplete="off" aria-label="교사용 접속키" placeholder="교사용 접속키" required><div id="authMsg" role="status"></div><button id="authGo" class="primary" type="submit">기록 불러오기</button></form><button id="authCancel" class="ghost">닫기</button><p style="font-size:.8em;color:#64748b">접속키는 공개 파일이나 주소에 저장하지 않습니다. 새로고침하면 다시 입력해야 합니다.</p></div></div>
+<div id="authBox" class="overlay"><div class="card"><h1>🔑 선생님 접속</h1><p>Apps Script의 setup 실행 로그에 표시된 교사용 접속키를 입력하세요.</p><form id="authForm"><input id="teacherKey" type="password" autocomplete="off" aria-label="교사용 접속키" placeholder="교사용 접속키" required><label class="rememberKey"><input type="checkbox" id="rememberKey"> 이 브라우저에서 접속키 기억하기</label><div id="authMsg" role="status"></div><button id="authGo" class="primary" type="submit">기록 불러오기</button></form><button id="authCancel" class="ghost">닫기</button><p style="font-size:.8em;color:#64748b">기억하기를 선택하면 다음 방문부터 자동 접속합니다. 개인 PC에서만 사용하세요. 로그아웃하면 저장된 접속키도 삭제됩니다.</p></div></div>
 <div id="toast"></div>
 <canvas id="confetti"></canvas>
 
@@ -150,6 +151,10 @@ const LOCAL = !SERVER && !DEMO;                           // 주소가 없으면
 let CLS = urlClass() || classOf(localStorage.getItem('jejuTeacherCls')) || CLASS_LIST[0];   // 지금 보고 있는 반
 let N = CLS.size;
 let teacherKey = "", activeLoad = null, authSeq = 0;
+const KEY_STORE = 'jejuCodinyTeacherKey:v1:' + location.pathname + ':' + SERVER;
+function savedKey(){ try{return localStorage.getItem(KEY_STORE)||'';}catch(e){return '';} }
+function forgetKey(){ try{localStorage.removeItem(KEY_STORE);}catch(e){} }
+function rememberKey(key){ try{localStorage.setItem(KEY_STORE,key);return true;}catch(e){return false;} }
 let loadSeq = 0;                                   // 반을 바꾸면 이전 반의 늦은 응답은 버려요
 const DATA = {};                                  // 번호 → 기록
 let cur = null, curNo = null, st, playing = false, stopFlag = false, car, pins = [], trail = [];
@@ -351,7 +356,8 @@ function checkedRecord(row){
 function showAuth(message=''){
   $('authMsg').textContent=message; $('authBox').classList.add('show'); $('teacherKey').value=''; $('teacherKey').focus();
 }
-function lockTeacher(message=''){
+function lockTeacher(message='', forget=true){
+  if(forget)forgetKey();
   teacherKey=''; authSeq++; loadSeq++; activeLoad=null;
   Object.keys(DATA).forEach(k=>delete DATA[k]); clearView(); refreshCards();
   $('demoTag').textContent='접속 전'; $('keyBtn').textContent='🔑 접속'; $('bInit').disabled=true;
@@ -372,7 +378,7 @@ async function load(){
     else if(curNo!==null && !DATA[curNo]) clearView();
     $('warnBar').hidden=!skipped; $('warnBar').textContent=skipped?`표시할 수 없는 기록 ${skipped}건이 있어요.`:'';
     $('status').textContent=`✓ ${CLS.name} ${Object.keys(DATA).length}명 보냄 · 5초마다 새로고침`;
-    $('demoTag').textContent='실시간'; $('keyBtn').textContent='🔒 잠금'; $('bInit').disabled=false;
+    $('demoTag').textContent='실시간'; $('keyBtn').textContent='🔒 로그아웃'; $('bInit').disabled=false;
     return true;
   }catch(e){
     if(seq!==loadSeq||aseq!==authSeq) return false;
@@ -383,13 +389,27 @@ async function load(){
 }
 $('authForm').onsubmit=async e=>{
   e.preventDefault(); const key=$('teacherKey').value.trim(); if(!key)return;
-  teacherKey=key; authSeq++; activeLoad=null; $('authGo').disabled=true; $('authMsg').textContent='확인 중…';
+  const remember=$('rememberKey').checked;
+  teacherKey=key; authSeq++; const seq=authSeq; activeLoad=null; $('authGo').disabled=true; $('authMsg').textContent='확인 중…';
   const ok=await load(); $('authGo').disabled=false;
-  if(ok){$('teacherKey').value='';$('authBox').classList.remove('show');}
-  else {teacherKey='';authSeq++;}
+  if(seq!==authSeq)return;
+  if(ok){
+    if(remember){if(!rememberKey(key))toast('브라우저에 키를 저장하지 못했어요.');}
+    else forgetKey();
+    $('teacherKey').value='';$('authBox').classList.remove('show');
+  } else {teacherKey='';authSeq++;}
 };
+async function autoConnect(){
+  const key=savedKey();
+  if(!key){showAuth();return;}
+  teacherKey=key; authSeq++; const seq=authSeq;
+  $('status').textContent='저장된 접속키로 자동 연결 중…';
+  const ok=await load();
+  if(seq!==authSeq)return;
+  if(!ok){lockTeacher('자동 연결 실패 · 인터넷 및 배포 설정 확인',false);showAuth('자동 연결에 실패했어요. 연결을 확인하고 다시 접속하세요.');$('rememberKey').checked=true;}
+} 
 $('authCancel').onclick=()=>{$('teacherKey').value='';$('authBox').classList.remove('show');if(teacherKey&&$('demoTag').textContent!=='실시간')lockTeacher();};
-$('keyBtn').onclick=()=>{if(teacherKey)lockTeacher();else showAuth();};
+$('keyBtn').onclick=()=>{if(teacherKey){lockTeacher('로그아웃했어요 · 저장된 접속키 삭제');$('rememberKey').checked=false;toast('로그아웃했어요');}else showAuth();};
 async function clearAll(){
   if(!teacherKey)return;
   const cls=CLS.id, seq=loadSeq;
@@ -457,7 +477,7 @@ $('bgImg').onload = $('bgImg').onerror = () => {
   $('demoTag').title = DEMO ? '예시 데이터' : LOCAL ? 'config.js에 Apps Script 주소를 넣으면 학생 기록이 들어와요' : '';
   if (DEMO){ demoData(); refreshCards(); $('status').textContent = '예시 데이터 (주소 끝 ?demo 를 빼면 빈 화면)'; }
   else if (LOCAL){ refreshCards(); $('status').textContent = '아직 받은 기록이 없어요 · config.js에 주소를 넣으면 학생 기록이 들어와요'; }
-  else { $('keyBtn').hidden=false; lockTeacher(); showAuth(); setInterval(load, 5000); }
+  else { $('keyBtn').hidden=false; lockTeacher('',false); autoConnect(); setInterval(load, 5000); }
   $('bInit').onclick = () => {
     $('resetMsg').textContent = '';
     const n = Object.keys(DATA).length;
