@@ -594,3 +594,16 @@ async function savePlanImage(rec, fileName){
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   } finally { host.remove(); }
 }
+
+
+/* Google Apps Script: simple POST, no custom headers or URL credentials. */
+async function serverRequest(payload){
+  const response = await fetch(SERVER_URL, {
+    method:'POST', headers:{'Content-Type':'text/plain;charset=UTF-8'},
+    body:JSON.stringify(payload), redirect:'follow', credentials:'omit', signal:AbortSignal.timeout(25000)
+  });
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  const result = await response.json();
+  if (!result || result.ok !== true) throw new Error(result && result.error || 'invalid response');
+  return result;
+}

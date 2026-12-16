@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>선생님 화면 - 제주 헤리티지 택시</title>
-<script src="config.js?v=codiny20261215"></script>
-<script src="heritage.js?v=codiny20261215"></script>
+<script src="config.js?v=codiny20261216server2"></script>
+<script src="heritage.js?v=codiny20261216server2"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-<link rel="stylesheet" href="common.css?v=codiny20261215">
-<link rel="stylesheet" href="planner.css?v=codiny20261215">
+<link rel="stylesheet" href="common.css?v=codiny20261216server2">
+<link rel="stylesheet" href="planner.css?v=codiny20261216server2">
 <style>
 #nums{flex:1; min-height:0; display:grid; grid-template-columns:repeat(5, 1fr); grid-auto-rows:minmax(0,1fr); gap:6px; padding:8px; background:#f9fafc;}
 .num-card{border:0; border-radius:12px; background:#fff; font:inherit; font-weight:900; cursor:pointer; padding:2px; min-width:0; min-height:0;
@@ -104,12 +104,15 @@ body.present #right h2{font-size:clamp(18px, 1.6vw, 30px);}
 .num-card:not(.wait):hover{box-shadow:0 0 0 1.5px #0f172a inset !important;}
 .num-card.sel{background:#0f172a !important; color:#fff !important; box-shadow:none !important;}
 .num-card.fresh{animation:freshDot 1.2s ease-in-out 3;} @keyframes freshDot{50%{background:#e0f2fe;}}
+#keyBtn{font:inherit;font-size:.65em;font-weight:800;border:1px solid #cbd5e1;border-radius:8px;padding:.35em .55em;background:#fff;color:#334155;cursor:pointer;}
+#authBox .card{max-width:480px;text-align:left;} #authBox input{display:block;width:100%;padding:12px;border:1px solid #94a3b8;border-radius:8px;font:inherit;margin:12px 0;box-sizing:border-box;} #authBox .ghost{margin-top:8px;}
+#authMsg{min-height:1.6em;color:#b45309;font-size:.9em;overflow-wrap:anywhere;}
 </style>
 </head>
 <body data-step="3">
 <div id="app">
   <section class="panel" id="left">
-    <h2>👩‍🏫 <select id="clsSel" title="반 고르기"></select> <span class="demoTag" id="demoTag"></span><button id="bInit" class="initBtn" title="화면과 기록을 처음 상태로">↺ 초기화</button></h2>
+    <h2>👩‍🏫 <select id="clsSel" title="반 고르기"></select> <span class="demoTag" id="demoTag"></span><button id="keyBtn" hidden>🔑 접속</button><button id="bInit" class="initBtn" title="화면과 기록을 처음 상태로">↺ 초기화</button></h2>
     <div id="nums"></div>
     <div class="warnBar" id="warnBar" hidden></div>
     <div class="legend">번호를 누르면 오른쪽에 여행 계획이 나와요 · 흐린 번호는 아직 안 보냈어요<br><span id="status"></span></div>
@@ -133,10 +136,11 @@ body.present #right h2{font-size:clamp(18px, 1.6vw, 30px);}
 <div id="show" class="overlay planPop"><div class="card" id="showCard"></div></div>
 <div id="resetBox" class="overlay"><div class="card"><h1 id="resetTitle">↺ 초기화할까요?</h1><p id="resetTxt">학생들이 보낸 기록이 모두 지워지고 되돌릴 수 없어요.</p>
   <div id="resetMsg"></div><button class="primary" id="resetGo" style="background:#e0533d">지우기</button> <button class="ghost" id="resetNo">취소</button></div></div>
+<div id="authBox" class="overlay"><div class="card"><h1>🔑 선생님 접속</h1><p>Apps Script의 setup 실행 로그에 표시된 교사용 접속키를 입력하세요.</p><form id="authForm"><input id="teacherKey" type="password" autocomplete="off" aria-label="교사용 접속키" placeholder="교사용 접속키" required><div id="authMsg" role="status"></div><button id="authGo" class="primary" type="submit">기록 불러오기</button></form><button id="authCancel" class="ghost">닫기</button><p style="font-size:.8em;color:#64748b">접속키는 공개 파일이나 주소에 저장하지 않습니다. 새로고침하면 다시 입력해야 합니다.</p></div></div>
 <div id="toast"></div>
 <canvas id="confetti"></canvas>
 
-<script src="common.js?v=codiny20261215"></script>
+<script src="common.js?v=codiny20261216server2"></script>
 <script>
 const board = $('board'), layer = $('layer');
 function updateCellVar(){ board.style.setProperty('--cell', board.clientWidth * cellSize() / 100 + 'px'); }
@@ -145,6 +149,7 @@ const DEMO = location.search.includes('demo');           // 예시 데이터는 
 const LOCAL = !SERVER && !DEMO;                           // 주소가 없으면 빈 화면으로 시작
 let CLS = urlClass() || classOf(localStorage.getItem('jejuTeacherCls')) || CLASS_LIST[0];   // 지금 보고 있는 반
 let N = CLS.size;
+let teacherKey = "", activeLoad = null, authSeq = 0;
 let loadSeq = 0;                                   // 반을 바꾸면 이전 반의 늦은 응답은 버려요
 const DATA = {};                                  // 번호 → 기록
 let cur = null, curNo = null, st, playing = false, stopFlag = false, car, pins = [], trail = [];
@@ -254,7 +259,7 @@ function sidePlanHTML(d){
     <div class="spTags">${tags}</div>
     <div class="spIntro">💬 ${esc(d.ln || THEME_DESC[d.th] || '')}</div>
     <div class="spTl">${rows}</div>
-    <div class="spStat"><span>📏 <b>${P.km}</b>km</span><span>⏱ <b>${hhmm(9 * 60)}~${hhmm(P.end)}</b></span><span>🧱 <b>${P.blocks}</b>블록</span><span class="spSc">${sc}점</span></div>
+    <div class="spStat"><span>📏 <b>${P.km}</b>km</span><span>⏱ <b>${hhmm(9 * 60)}~${hhmm(P.end)}</b></span><span>🧱 <b>${P.blocks}</b>블록</span><span class="spSc">${esc(sc)}점</span></div>
     ${d.av ? `<div class="spBox av">🚕 <b>자율주행 포인트</b> ${esc(d.av)} · ${esc(AV_OPTS[d.av] || '')}</div>` : ''}
     ${d.why ? `<div class="spBox">💡 <b>추천 이유</b> ${esc(d.why)}</div>` : ''}
     ${d.tip ? `<div class="spBox tip">🎒 <b>준비물·팁</b> ${esc(d.tip)}</div>` : ''}
@@ -317,28 +322,85 @@ function showCard(){
 $('show').onclick = e => { if (e.target.id === 'show') $('show').classList.remove('show'); };
 
 /* ---------- 구글 시트 ---------- */
-async function load(){
+// 공개 제출 데이터는 화면에 표시하기 전에 허용된 형태만 받아들입니다.
+function checkedRecord(row){
+  const d = decodeRecord(row.path), no = Number(row.no);
+  if (!d || !Number.isInteger(no) || no<1 || no>N || !Object.prototype.hasOwnProperty.call(THEMES,d.th) || !Array.isArray(d.s) || d.s.length!==COURSE_SIZE || !d.s.every(id=>Number.isInteger(id)&&Object.prototype.hasOwnProperty.call(SPOT,id)) || !Array.isArray(d.st)) return null;
+  let count=0, budget=0;
+  const text=(x,n=160)=>typeof x==='string'?x.slice(0,n):'';
+  const num=(x,values,def)=>values.includes(x)?x:def;
+  function blocks(list,depth=0,mult=1){
+    if(!Array.isArray(list)||depth>12) throw Error('invalid blocks');
+    return list.map(b=>{
+      if(!b||++count>800||!Object.prototype.hasOwnProperty.call(BLOCK_KIND,b.t)) throw Error('invalid blocks');
+      const t=b.t; let result={t};
+      if(t==='move') Object.assign(result,{dir:num(b.dir,[1,-1],1),cm:num(b.cm,CM_OPTS,10),speed:num(b.speed,SPEED_OPTS,50)});
+      if(t==='turn') Object.assign(result,{dir:num(b.dir,['L','R'],'R'),deg:num(b.deg,[90,180],90),speed:num(b.speed,SPEED_OPTS,30)});
+      if(t==='wait') result.sec=num(b.sec,SEC_OPTS,1);
+      if(t==='say'||t==='tts') result.text=text(b.text,80);
+      if(t==='rep') {result.n=num(b.n,N_OPTS,2);result.body=blocks(b.body||[],depth+1,mult*result.n);}
+      budget += mult*(t==='rep'?result.n:t==='move'?result.cm/10:1); if(budget>30000) throw Error('too many steps');
+      return result;
+    });
+  }
   try {
-    const seq = loadSeq, cls = CLS.id;
-    const j = await (await fetch(SERVER + (SERVER.includes('?') ? '&' : '?') + 'cls=' + encodeURIComponent(cls) + '&t=' + Date.now())).json();
-    if (seq !== loadSeq) return;
-    $('warnBar').hidden = !!j.cls;               // 예전 Apps Script는 반을 몰라요 → 모든 반 기록이 섞여요
-    $('warnBar').textContent = '⚠ Apps Script가 예전 버전이라 반이 구분되지 않아요 · tools/AppsScript_Code.gs 를 붙여 넣고 새 버전으로 배포해 주세요';
-    const next = {};
-    (j.list || []).forEach(r => { const d = decodeRecord(r.path); if (d && +r.no >= 1){ d.p = normProg(d.p); d.no = +r.no; next[d.no] = d; } });
-    const fresh = Object.keys(next).filter(no => JSON.stringify(DATA[no]) !== JSON.stringify(next[no])).map(Number);
-    Object.keys(DATA).forEach(k => delete DATA[k]); Object.assign(DATA, next);
-    refreshCards(fresh);
-    $('status').textContent = `✓ ${CLS.name} ${Object.keys(DATA).length}명 보냄 · 5초마다 새로고침`;
-  } catch(e){ $('status').textContent = '⚠ 불러오지 못했어요 (인터넷·config.js 주소 확인)'; }
+    const rec={no,th:d.th,s:d.s,st:[...new Set(d.st.filter(id=>d.s.includes(id)))],p:blocks(d.p),sc:Number.isFinite(d.sc)?Math.max(0,Math.min(1000,d.sc)):0,sy:Array.isArray(d.sy)?d.sy.filter(v=>STYLE_OPTS.includes(v)).slice(0,2):[]};
+    ['cn','tg','ln','se','why','tip','av'].forEach(k=>rec[k]=text(d[k])); return rec;
+  } catch(e){return null;}
 }
+function showAuth(message=''){
+  $('authMsg').textContent=message; $('authBox').classList.add('show'); $('teacherKey').value=''; $('teacherKey').focus();
+}
+function lockTeacher(message=''){
+  teacherKey=''; authSeq++; loadSeq++; activeLoad=null;
+  Object.keys(DATA).forEach(k=>delete DATA[k]); clearView(); refreshCards();
+  $('demoTag').textContent='접속 전'; $('keyBtn').textContent='🔑 접속'; $('bInit').disabled=true;
+  $('status').textContent=message||'교사용 접속키를 입력하세요';
+}
+async function load(){
+  if(!teacherKey || activeLoad) return false;
+  const token={}, seq=loadSeq, aseq=authSeq, cls=CLS.id; activeLoad=token;
+  try {
+    const j=await serverRequest({action:'list',cls,key:teacherKey});
+    if(seq!==loadSeq||aseq!==authSeq) return false;
+    if(j.cls!==cls || !Array.isArray(j.list)) throw Error('invalid response');
+    const next={}; let skipped=0;
+    j.list.forEach(r=>{const d=checkedRecord(r);if(d) next[d.no]=d;else skipped++;});
+    const fresh=Object.keys(next).filter(no=>JSON.stringify(DATA[no])!==JSON.stringify(next[no])).map(Number);
+    Object.keys(DATA).forEach(k=>delete DATA[k]); Object.assign(DATA,next); refreshCards(fresh);
+    if(curNo!==null && fresh.includes(curNo) && !playing) select(curNo);
+    else if(curNo!==null && !DATA[curNo]) clearView();
+    $('warnBar').hidden=!skipped; $('warnBar').textContent=skipped?`표시할 수 없는 기록 ${skipped}건이 있어요.`:'';
+    $('status').textContent=`✓ ${CLS.name} ${Object.keys(DATA).length}명 보냄 · 5초마다 새로고침`;
+    $('demoTag').textContent='실시간'; $('keyBtn').textContent='🔒 잠금'; $('bInit').disabled=false;
+    return true;
+  }catch(e){
+    if(seq!==loadSeq||aseq!==authSeq) return false;
+    if(e.message==='unauthorized'){lockTeacher('접속키가 맞지 않아요');showAuth('접속키가 맞지 않아요. 실행 로그를 확인하세요.');}
+    else {$('status').textContent='⚠ 연결 미확인 · 인터넷 및 웹 앱 배포 설정 확인';$('authMsg').textContent='서버 연결을 확인하지 못했어요. 배포 설정과 인터넷을 확인하세요.';}
+    return false;
+  }finally{if(activeLoad===token)activeLoad=null;}
+}
+$('authForm').onsubmit=async e=>{
+  e.preventDefault(); const key=$('teacherKey').value.trim(); if(!key)return;
+  teacherKey=key; authSeq++; activeLoad=null; $('authGo').disabled=true; $('authMsg').textContent='확인 중…';
+  const ok=await load(); $('authGo').disabled=false;
+  if(ok){$('teacherKey').value='';$('authBox').classList.remove('show');}
+  else {teacherKey='';authSeq++;}
+};
+$('authCancel').onclick=()=>{$('teacherKey').value='';$('authBox').classList.remove('show');if(teacherKey&&$('demoTag').textContent!=='실시간')lockTeacher();};
+$('keyBtn').onclick=()=>{if(teacherKey)lockTeacher();else showAuth();};
 async function clearAll(){
-  $('resetMsg').textContent = '지우는 중…';
-  try { await fetch(SERVER, { method:'POST', mode:'no-cors', headers:{ 'Content-Type':'text/plain' }, body:JSON.stringify({ action:'clear', cls:CLS.id }) }); } catch(e){}
-  await load();
-  if (Object.keys(DATA).length){ $('resetMsg').textContent = '지우지 못했어요. Apps Script 배포를 확인해 주세요'; return; }
-  $('resetBox').classList.remove('show'); clearView(); refreshCards();
-  toast('↺ 초기화했어요');
+  if(!teacherKey)return;
+  const cls=CLS.id, seq=loadSeq;
+  $('resetMsg').textContent='지우는 중…'; $('resetGo').disabled=true;
+  try {
+    const j=await serverRequest({action:'clear',cls,key:teacherKey});
+    if(seq!==loadSeq||j.cls!==cls)return;
+    activeLoad=null; loadSeq++; Object.keys(DATA).forEach(k=>delete DATA[k]);
+    $('resetBox').classList.remove('show'); clearView();refreshCards();toast('↺ 초기화했어요');await load();
+  }catch(e){$('resetMsg').textContent='지우지 못했어요. 접속키와 연결을 확인하세요.';}
+  finally{$('resetGo').disabled=false;}
 }
 let toastTimer;
 function toast(msg){ const t = $('toast'); t.textContent = msg; t.className = 'show ok'; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = '', 2500); }
@@ -368,14 +430,14 @@ function setupClass(){
   };
   apply();
   sel.onchange = () => {
-    CLS = classOf(sel.value) || CLASS_LIST[0]; N = CLS.size; loadSeq++;
+    CLS = classOf(sel.value) || CLASS_LIST[0]; N = CLS.size; loadSeq++; activeLoad=null;
     try { localStorage.setItem('jejuTeacherCls', CLS.id); } catch(e){}
     if (document.body.classList.contains('present')) $('bShow').click();
     Object.keys(DATA).forEach(k => delete DATA[k]);
     clearView(); makeCards(); apply();
     if (DEMO){ demoData(); refreshCards(); }
     else if (LOCAL) refreshCards();
-    else { $('status').textContent = `${CLS.name} 기록을 불러오는 중…`; load(); }
+    else if(teacherKey) { $('status').textContent = `${CLS.name} 기록을 불러오는 중…`; load(); } else $('status').textContent='교사용 접속키를 입력하세요';
   };
 }
 
@@ -395,7 +457,7 @@ $('bgImg').onload = $('bgImg').onerror = () => {
   $('demoTag').title = DEMO ? '예시 데이터' : LOCAL ? 'config.js에 Apps Script 주소를 넣으면 학생 기록이 들어와요' : '';
   if (DEMO){ demoData(); refreshCards(); $('status').textContent = '예시 데이터 (주소 끝 ?demo 를 빼면 빈 화면)'; }
   else if (LOCAL){ refreshCards(); $('status').textContent = '아직 받은 기록이 없어요 · config.js에 주소를 넣으면 학생 기록이 들어와요'; }
-  else { load(); setInterval(load, 5000); }
+  else { $('keyBtn').hidden=false; lockTeacher(); showAuth(); setInterval(load, 5000); }
   $('bInit').onclick = () => {
     $('resetMsg').textContent = '';
     const n = Object.keys(DATA).length;

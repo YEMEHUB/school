@@ -678,21 +678,26 @@ async function saveCodePNG(){
     toast('블록코드 PNG 저장 완료 · AI 코디니에서 보고 조립해요', 'ok'); return true;
   } catch(e){ toast('저장하지 못했어요: ' + e.message, 'bad'); return false; }
 }
-let sending = false;
-async function send(quiet){
-  if (!SERVER) return false;
-  if (sending) return false; sending = true;
-  const sc = calcScore(prog, last.stamps.length, last.crashes);
+// 순차 제출: 코스 확정 → 완성 → 최종 계획이 역순으로 덮이지 않게 합니다.
+let sendQueue = Promise.resolve();
+function send(quiet){
+  if (!SERVER || !me.cls || !me.no || course.length !== COURSE_SIZE) return Promise.resolve(false);
   const rec = myRec(); delete rec.no;
-  if (!quiet) toast('보내는 중…');
-  let ok = true;
-  try {
-    await fetch(SERVER, { method:'POST', mode:'no-cors', headers:{ 'Content-Type':'text/plain' },
-      body:JSON.stringify({ cls:me.cls, no:me.no, path:encodeRecord(rec), reached:last.stamps.length === course.length }) });
-    if (!quiet) toast(`${clsName()} ${me.no}번 · 선생님께 보냈어요`, 'ok');
-  } catch(e){ ok = false; if (!quiet) toast('보내지 못했어요. 인터넷을 확인해요', 'bad'); }
-  setTimeout(() => sending = false, 1500);
-  return ok;
+  const payload = { action:'save', cls:me.cls, no:me.no, path:encodeRecord(rec), reached:last.stamps.length === course.length };
+  const label = `${clsName()} ${me.no}번`;
+  if (!quiet) toast('선생님께 보내는 중…');
+  const job = sendQueue.then(async () => {
+    try {
+      await serverRequest(payload);
+      if (!quiet) toast(`${label} · 선생님께 보냈어요`, 'ok');
+      return true;
+    } catch(e){
+      if (!quiet) toast('전송을 확인하지 못했어요. 인터넷을 확인하고 다시 보내요.', 'bad');
+      return false;
+    }
+  });
+  sendQueue = job.catch(() => false);
+  return job;
 }
 
 /* ---------- 알림 ---------- */
@@ -765,7 +770,7 @@ $('btnInit').onclick = () => {
 
 /* ---------- 버튼 ---------- */
 $('btnReroll').onclick = () => { course = recommend(theme, course.join()); pickSlot = null; drawCourse(); drawDots(); save(); };
-$('btnToCode').onclick = () => { prog = prog || []; go(3); };
+$('btnToCode').onclick = () => { if(course.length !== COURSE_SIZE) return; prog = prog || []; go(3); if(SERVER) send(false); };
 $('courseName').oninput = save;
 $('btnRun').onclick = run;
 $('btnStop').onclick = () => {
@@ -796,7 +801,8 @@ let wiz = { step:1, done:{} };
 function showDone(){
   Sound.win(); Confetti.burst();
   wiz = { step:1, done:{} };
-  if (SERVER) send(true).then(ok => { wiz.done.sent = ok; if ($('donePop').classList.contains('show')) drawWiz(); });   // 완성하기 = 선생님께 먼저 한 번
+  const currentWiz = wiz;
+  if (SERVER) send(true).then(ok => { currentWiz.done.sent = ok; if (wiz === currentWiz && wiz.step === 2 && $('donePop').classList.contains('show')) drawWiz(); });   // 완성하기 = 선생님께 먼저 한 번
   drawWiz();
   $('donePop').classList.add('show');
 }
@@ -806,10 +812,10 @@ async function finishWiz(){
   if (!SERVER){ toast('여행 플래너 미션 완료 · 수고했어요', 'ok'); return; }
   toast('선생님께 보내는 중…');
   const ok = await sendFinal();                                   // 끝내기 = 채운 계획까지 선생님께
-  toast(ok ? `여행 플래너 미션 완료 · ${clsName()} ${me.no}번 계획을 선생님께 보냈어요` : '선생님께 보내지 못했어요 · 인터넷을 확인하고 끝내기를 다시 눌러요', ok ? 'ok' : 'bad');
+  toast(ok ? `여행 플래너 미션 완료 · ${clsName()} ${me.no}번 계획을 선생님께 보냈어요` : '선생님께 보내지 못했어요 · 인터넷을 확인하고 선생님께 보내기를 눌러요', ok ? 'ok' : 'bad');
 }
 /* 보내기가 이미 진행 중이면 끝날 때까지 기다렸다가 최신 내용으로 다시 보냄 */
-async function sendFinal(){ for (let i = 0; i < 20 && sending; i++) await sleep(100); sending = false; return send(true); }
+async function sendFinal(){ return send(true); }
 function drawWiz(){
   const sc = calcScore(prog, last.stamps.length, last.crashes), k = wiz.step, d = wiz.done;
   const rail = WIZ.map((w, i) => `${i ? '<b class="wzLine' + (d[1] ? ' on' : '') + '"></b>' : ''}
@@ -829,7 +835,7 @@ function drawWiz(){
         <div class="wzBox"><b>💾 코디니 블록코드 이미지</b><small>AI 코디니에서 보고 직접 조립해요</small>
           <button class="primary" id="wzCodePNG" style="background:#7650a5;box-shadow:0 4px 0 #56357d">💾 블록코드 PNG 저장</button>${chk(d.codePNG)}<a class="codinyLink" href="${CODINY_URL}" target="_blank" rel="noopener">AI 코디니 열기 ↗</a></div>
       </div>
-      ${SERVER ? `<div class="wzSendNote">📮 ${d.sent ? '선생님께 보냈어요 ✓' : '선생님께 보내는 중…'} · <b>끝내기</b>를 누르면 채운 계획까지 다시 보내요</div>` : ''}`;
+      ${SERVER ? `<div class="wzSendNote">📮 ${d.sent === true ? '선생님께 보냈어요 ✓' : d.sent === false ? '전송 미확인 · 끝내기로 다시 시도해요' : '선생님께 보내는 중…'} · <b>끝내기</b>를 누르면 채운 계획까지 다시 보내요</div>` : ''}`;
     nav = `<button class="ghost" id="wzPrev">◀ 이전</button><button class="primary" id="wzNext">${d.img && d.codePNG ? '✅ 끝내기' : '끝내기'}</button>`;
   }
   $('doneCard').innerHTML = `<h1>코스 완성</h1>

@@ -3,10 +3,8 @@
    학생 화면(index.html)과 선생님 화면(teacher.html)이 함께 읽는 파일이에요.
    ===================================================================== */
 
-// ① 구글 Apps Script '웹 앱 URL' (바다 미션과 같은 주소를 써도 돼요)
-//    비워 두면 보내기 없이 혼자 연습하는 모드로 동작해요. 선생님 화면은 빈 상태로 동작해요(예시 보기 가능).
-//    ※ 바다 미션과 같은 주소를 쓰면 기록이 한 시트에 쌓이니, 수업 전에 선생님 화면에서 '기록 지우기'를 눌러 주세요.
-var SERVER_URL = ''; // 기존 제작자 서버 비활성화
+// ① 예미쌤 Google Apps Script 웹 앱 URL. 교사용 키는 여기에 적지 않습니다.
+var SERVER_URL = 'https://script.google.com/macros/s/AKfycbw-c55hqepL_3f0-JQwdO2_DMJVkamKDt_GaIoWmCMyDv5kDFNFErrD4amstXkHfD1BLA/exec';
 
 // ② 반 목록 — 반마다 기록이 따로 저장돼요 (구글 시트에 반마다 탭이 생겨요)
 //    id   : 기록을 나누는 이름표(학생에게 안 보임) · 한 번 정하면 바꾸지 마세요
