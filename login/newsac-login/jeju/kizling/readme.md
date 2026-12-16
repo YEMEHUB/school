@@ -1,1 +1,1 @@
-https://yemehub.github.io/school/newsac-login/jeju/kizling/
+https://yemehub.github.io/school/login/newsac-login/jeju/kizling/
