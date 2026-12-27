@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>경제 밸런스 게임 | 선택의 순간</title>
+<style>
+:root{--bg:#111727;--panel:#1c2538;--line:#344055;--text:#f5f7ff;--muted:#aab5cc;--a:#67e8c2;--b:#b7a5ff;--amber:#f9c86d}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:"Pretendard","Malgun Gothic","맑은 고딕",Arial,sans-serif;color:var(--text);background:var(--bg)}
+body{background:radial-gradient(ellipse at 10% 0%,#24374c 0,transparent 40%),radial-gradient(ellipse at 93% 85%,#292345 0,transparent 42%),#111727}
+button,input,select{font:inherit}
+button{border:0;cursor:pointer;font-weight:800;transition:background .15s,transform .15s,box-shadow .15s}
+button:active{transform:scale(.97)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+button,select{color:var(--text)}
+[hidden]{display:none!important}
+.shell{width:min(1440px,100%);margin:auto;padding:20px 34px 24px;min-height:100vh;display:flex;flex-direction:column}
+.header{display:flex;justify-content:space-between;gap:14px;align-items:center;padding-bottom:15px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:13px}
+.brandmark{display:grid;place-items:center;width:45px;height:45px;border-radius:15px;background:var(--a);color:#102532;font-size:25px;font-weight:900}
+.brand b{font-size:19px;letter-spacing:-.8px}
+.brand span{display:block;color:var(--muted);font-size:12px;font-weight:600;margin-top:3px}
+.header-actions,.controls,.inline{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn{padding:12px 17px;border-radius:11px;background:#29354b;color:var(--text);white-space:nowrap}
+.btn:hover{background:#3b4a64}
+.btn:disabled:hover{background:#29354b}
+.btn.accent{background:var(--a);color:#14322d}
+.btn.accent:hover{background:#a3f2dc}
+.btn.outline{background:transparent;border:1px solid #4a5670}
+.btn.outline:hover{background:#2d3953}
+.btn.small{font-size:13px;padding:9px 12px}
+.screen{flex:1;display:flex;flex-direction:column}
+.welcome{align-items:center;justify-content:center;text-align:center;padding:25px 0 20px;min-height:calc(100vh - 120px)}
+.welcome .kicker{letter-spacing:.13em;color:var(--a);font-weight:900;font-size:14px;display:flex;align-items:center;gap:9px}
+.welcome .kicker:before,.welcome .kicker:after{content:"";height:1px;width:34px;background:var(--a)}
+.welcome h1{font-size:clamp(55px,8.5vw,118px);line-height:1.04;margin:18px 0 10px;letter-spacing:-.085em}
+.welcome h1 em{font-style:normal;color:var(--a)}
+.welcome .sub{font-size:clamp(18px,2.2vw,31px);color:#c4cde1;font-weight:700;margin:8px 0 24px;letter-spacing:-.04em}
+.introcards{width:min(700px,100%);display:grid;grid-template-columns:1fr 1fr;gap:13px;margin:10px 0 26px}
+.introcard{border-radius:24px;display:flex;align-items:center;justify-content:center;gap:14px;min-height:105px;border:1px solid #45576c;font-weight:850;font-size:clamp(21px,3vw,34px)}
+.introcard.a{background:linear-gradient(135deg,#16483e,#26384a);color:var(--a);transform:rotate(-2deg)}
+.introcard.b{background:linear-gradient(135deg,#423660,#283448);color:var(--b);transform:rotate(2deg)}
+.introcard strong{font-size:clamp(35px,5vw,62px);letter-spacing:-.05em}
+.rules{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;color:var(--muted);font-size:15px;margin:3px 0 22px}
+.rule{display:flex;align-items:center;gap:6px;padding:7px 12px;background:#253149;border-radius:999px}
+.rule b{color:var(--a)}
+.start{font-size:22px;padding:18px 45px;border-radius:16px;box-shadow:0 8px 28px #67e8c22b}
+.quiz{padding-top:16px;min-height:0}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.progress-label{display:flex;gap:12px;align-items:center;color:var(--muted);font-size:14px;font-weight:750}
+.progress-label strong{color:var(--text);font-size:19px}
+.category{padding:6px 12px;border-radius:999px;background:#304159;color:#d2e1f9;font-size:13px;font-weight:800}
+.timer{display:flex;align-items:center;gap:7px;background:#1b2637;padding:6px 8px 6px 12px;border-radius:13px;border:1px solid #3a4964}
+.timer-value{font-variant-numeric:tabular-nums;font-size:24px;font-weight:900;min-width:70px;text-align:center;letter-spacing:.03em}
+.timer-value.urgent{color:var(--amber)}
+select{background:#253147;border:1px solid #495873;border-radius:8px;padding:8px 6px;cursor:pointer}
+.progress{height:5px;border-radius:99px;background:#303c50;margin-top:12px;overflow:hidden}
+.progress div{height:100%;background:linear-gradient(90deg,var(--a),#8fd1ff);border-radius:99px;transition:width .3s}
+.question{text-align:center;margin:18px 0 13px}
+.question h2{font-size:clamp(28px,4vw,58px);line-height:1.15;margin:0 0 7px;letter-spacing:-.055em;word-break:keep-all}
+.question p{font-size:clamp(15px,1.65vw,24px);color:var(--muted);margin:0;line-height:1.5;word-break:keep-all}
+.choices{display:grid;grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr);gap:12px;align-items:stretch;margin:10px 0 15px}
+.option{position:relative;min-height:240px;padding:22px 24px 24px;border-radius:24px;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center;border:2px solid;overflow:hidden}
+.option.a{background:linear-gradient(150deg,#214e47,#243b42);border-color:#63d7b2;color:#c7fff0}
+.option.b{background:linear-gradient(150deg,#453c68,#322d50);border-color:#aa9aeb;color:#e9e2ff}
+.option-letter{position:absolute;top:13px;left:16px;display:grid;place-items:center;width:43px;height:43px;border-radius:13px;font-size:24px;font-weight:900}
+.option.a .option-letter{background:var(--a);color:#0b3d33}
+.option.b .option-letter{background:var(--b);color:#30234b}
+.option .emoji{font-size:clamp(49px,6.1vw,88px);line-height:1.05;filter:drop-shadow(0 4px 10px #0005);margin:4px 0 16px}
+.option h3{font-size:clamp(23px,3vw,43px);line-height:1.25;font-weight:900;letter-spacing:-.055em;margin:0;word-break:keep-all}
+.option p{font-size:clamp(14px,1.6vw,22px);margin:10px 0 0;line-height:1.4;color:#d3e0f0;word-break:keep-all}
+.vs{display:flex;align-items:center;justify-content:center}
+.vs span{font-size:28px;font-weight:900;color:#95a1b7;font-style:italic;letter-spacing:-.1em}
+.prompt{margin:0;text-align:center;font-size:clamp(15px,1.6vw,22px);font-weight:800;color:#f9d798;word-break:keep-all}
+.teacher{margin-top:auto;padding-top:15px}
+.vote-row{background:#1b2436;border:1px solid #36445e;border-radius:14px;display:flex;justify-content:space-between;padding:10px 14px;gap:16px;align-items:center;flex-wrap:wrap}
+.vote-title{display:flex;flex-direction:column;gap:3px}
+.vote-title strong{font-size:15px}
+.vote-title span{font-size:11px;color:var(--muted)}
+.vote-pair{display:flex;gap:19px;flex-wrap:wrap}
+.counter{display:flex;align-items:center;gap:5px}
+.counter b{font-size:18px;padding:0 6px}
+.counter.a b{color:var(--a)}
+.counter.b b{color:var(--b)}
+.count-button{width:35px;height:35px;border:1px solid #47546c;background:#29354b;border-radius:9px;font-size:21px}
+.count-button:hover{background:#455570}
+.counter input{width:64px;text-align:center;color:var(--text);background:#111a2b;border:1px solid #47546c;border-radius:9px;height:35px;font-weight:800;font-size:18px}
+.counter span{font-size:13px;color:var(--muted)}
+.navigation{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;padding-top:11px}
+.navigation .btn{min-height:46px}
+.navigation .reveal-btn{font-size:16px;min-width:185px}
+.question-select{max-width:215px;font-size:13px}
+.help{font-size:12px;color:var(--muted);margin-top:9px;text-align:center}
+.overlay{position:fixed;inset:0;background:#080c17d9;backdrop-filter:blur(9px);display:grid;place-items:center;z-index:100;padding:20px;overflow:auto}
+.dialog{width:min(1050px,100%);max-height:calc(100vh - 40px);overflow:auto;background:#1b2538;border:1px solid #45536d;border-radius:25px;box-shadow:0 24px 80px #0007;padding:24px}
+.dialog-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dialog-top .kicker{color:var(--a);font-size:14px;font-weight:900}
+.dialog h2{font-size:clamp(25px,3.4vw,42px);letter-spacing:-.04em;margin:8px 0 15px;word-break:keep-all}
+.dialog .result-head{display:flex;justify-content:space-between;font-size:15px;font-weight:800;gap:10px;margin-bottom:9px}
+.a-color{color:var(--a)}.b-color{color:var(--b)}
+.vote-bar{height:32px;background:#374052;border-radius:12px;display:flex;overflow:hidden}
+.vote-bar div{display:flex;justify-content:center;align-items:center;color:#162d30;font-weight:900;min-width:0;overflow:hidden;white-space:nowrap;font-size:14px;transition:width .3s}
+.vote-bar .bar-a{background:var(--a)}
+.vote-bar .bar-b{background:var(--b);color:#2f2546}
+.result-caption{text-align:center;color:var(--muted);font-size:13px;margin:9px 0 18px}
+.analysis-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 15px}
+.analysis-card{padding:17px;border-radius:15px;border:1px solid #52617b;background:#253147}
+.analysis-card.a{border-color:#5db7a0}
+.analysis-card.b{border-color:#9d8ae0}
+.analysis-card h3{font-size:20px;line-height:1.35;margin:0 0 15px;word-break:keep-all}
+.analysis-row{display:flex;flex-direction:column;gap:4px;margin:10px 0}
+.analysis-row small{font-size:14px;color:#bac6dd;font-weight:800}
+.analysis-row p{font-size:20px;line-height:1.4;margin:0;font-weight:750;word-break:keep-all}
+.concept{padding:13px 16px;border-radius:12px;background:#3b3741;border:1px solid #6b5c42;color:#fff0cc;font-size:16px;line-height:1.5;word-break:keep-all}
+.dialog-actions{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:16px}
+.finish{align-items:center;justify-content:center;text-align:center;padding:30px 0}
+.finish h2{font-size:clamp(38px,6.5vw,82px);letter-spacing:-.075em;line-height:1.1;margin:12px 0 10px}
+.finish p.lead{color:#c0cce0;font-weight:750;font-size:clamp(17px,2.3vw,26px);line-height:1.4;margin:0 0 24px}
+.definition-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;width:min(1080px,100%);margin:0 0 23px}
+.definition{padding:20px 18px;text-align:left;border:1px solid #465671;border-radius:17px;background:#253147;min-height:145px}
+.definition b{font-size:24px;color:var(--a);display:block;margin:0 0 11px}
+.definition p{font-size:17px;line-height:1.5;margin:0;color:#dce4f4;word-break:keep-all}
+.class-summary{max-width:780px;width:100%;padding:20px;background:#1c2538;border:1px solid #43516a;border-radius:17px;margin:0 0 18px;text-align:left}
+.class-summary h3{margin:0 0 12px;font-size:19px}
+.class-summary p{font-size:16px;color:#c5d1e7;margin:6px 0;line-height:1.45;word-break:keep-all}
+.finish .controls{justify-content:center}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:11px 16px;border-radius:12px;background:#f7ce83;color:#392a15;font-weight:800;z-index:150;box-shadow:0 5px 24px #0007}
+@media(min-height:900px){.choices{min-height:330px}.question{margin:28px 0 22px}.option{padding:30px}.teacher{padding-top:24px}}
+@media(max-height:820px) and (min-width:801px){.shell{padding-top:12px;padding-bottom:12px}.header{padding-bottom:10px}.question{margin:13px 0 8px}.question h2{font-size:clamp(26px,3.5vw,48px)}.option{min-height:215px}.option .emoji{font-size:57px;margin-bottom:10px}.choices{margin:6px 0 10px}.teacher{padding-top:10px}.help{margin-top:6px}}
+@media(max-width:800px){.shell{padding:14px 15px}.header{align-items:flex-start}.brand span{display:none}.brand b{font-size:16px}.brandmark{width:37px;height:37px;border-radius:11px}.header-actions{justify-content:flex-end}.btn.small{padding:8px;font-size:12px}.topline{flex-wrap:wrap}.timer{margin-left:auto}.choices{grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);gap:7px}.option{min-height:230px;padding:48px 9px 20px;border-radius:16px}.option-letter{width:32px;height:32px;font-size:18px;top:9px;left:9px;border-radius:9px}.vs span{font-size:20px}.option h3{font-size:clamp(19px,4vw,33px)}.option p{font-size:13px}.vote-row{padding:9px}.vote-pair{gap:9px}.counter input{width:43px}.counter b{padding:0 2px}.counter .count-button{width:30px}.analysis-grid{grid-template-columns:1fr}.definition-grid{grid-template-columns:1fr}.definition{min-height:0}.dialog{padding:16px}.question-select{max-width:170px}.navigation{justify-content:center}.navigation .controls{justify-content:center}.navigation .reveal-btn{min-width:140px}.introcards{gap:10px}.introcard{min-height:90px}.welcome{min-height:calc(100vh - 90px)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="header">
+    <div class="brand"><div class="brandmark" aria-hidden="true">↔</div><div><b>경제 밸런스 게임</b><span>1교시 · 합리적인 의사결정</span></div></div>
+    <div class="header-actions"><button class="btn small outline" id="homeBtn">처음으로</button><button class="btn small outline" id="fullBtn">⛶ 전체 화면</button></div>
+  </header>
+  <main id="welcome" class="screen welcome">
+    <div class="kicker">CHOICE GAME</div>
+    <h1>선택의 <em>순간</em></h1>
+    <p class="sub">당신은 무엇을 선택하시겠습니까?</p>
+    <div class="introcards"><div class="introcard a"><strong>A</strong> 이쪽이냐</div><div class="introcard b"><strong>B</strong> 저쪽이냐</div></div>
+    <div class="rules"><span class="rule"><b>1</b> 선택하기</span><span class="rule"><b>2</b> 손들고 투표하기</span><span class="rule"><b>3</b> 이유 말하기</span></div>
+    <button id="startBtn" class="btn accent start">게임 시작 →</button>
+    <p style="color:var(--muted);font-size:14px;margin:18px 0">12개의 선택 · 정답은 없어요!</p>
+  </main>
+  <main id="quiz" class="screen quiz" hidden>
+    <div class="topline">
+      <div class="progress-label"><strong id="progressText"></strong><span id="category" class="category"></span></div>
+      <div class="timer"><span id="clock" class="timer-value">00:20</span><select id="duration" aria-label="생각할 시간"><option value="15">15초</option><option value="20" selected>20초</option><option value="30">30초</option><option value="45">45초</option><option value="60">60초</option></select><button id="timerBtn" class="btn small accent">▶ 시작</button><button id="resetTimer" class="btn small" aria-label="타이머 재설정">↻</button></div>
+    </div>
+    <div class="progress"><div id="progressBar"></div></div>
+    <section class="question"><h2 id="questionText"></h2><p id="scenario"></p></section>
+    <section class="choices" aria-label="두 가지 선택지">
+      <article class="option a"><span class="option-letter">A</span><span class="emoji" id="aIcon" aria-hidden="true"></span><h3 id="aTitle"></h3><p id="aDetail"></p></article>
+      <div class="vs"><span>VS</span></div>
+      <article class="option b"><span class="option-letter">B</span><span class="emoji" id="bIcon" aria-hidden="true"></span><h3 id="bTitle"></h3><p id="bDetail"></p></article>
+    </section>
+    <p class="prompt">💬 내가 선택한 쪽의 이유는 무엇인가요?</p>
+    <section class="teacher" aria-label="교사용 조작">
+      <div class="vote-row">
+        <div class="vote-title"><strong>교사 투표 집계</strong><span>손 든 학생 수를 입력하세요 · 선택 입력</span></div>
+        <div class="vote-pair">
+          <div class="counter a"><b>A</b><button class="count-button" data-vote="a" data-delta="-1" aria-label="A 한 명 빼기">−</button><input type="number" id="aVote" min="0" max="200" value="0" aria-label="A 투표 인원"><button class="count-button" data-vote="a" data-delta="1" aria-label="A 한 명 더하기">+</button><span>명</span></div>
+          <div class="counter b"><b>B</b><button class="count-button" data-vote="b" data-delta="-1" aria-label="B 한 명 빼기">−</button><input type="number" id="bVote" min="0" max="200" value="0" aria-label="B 투표 인원"><button class="count-button" data-vote="b" data-delta="1" aria-label="B 한 명 더하기">+</button><span>명</span></div>
+        </div>
+        <button class="btn small outline" id="clearVotes">집계 초기화</button>
+      </div>
+      <div class="navigation">
+        <div class="controls"><button class="btn outline" id="prevBtn">← 이전</button><select class="question-select" id="questionPicker" aria-label="문제 바로가기"></select></div>
+        <button id="revealBtn" class="btn accent reveal-btn">선택의 의미 공개 ↗</button>
+        <div class="controls"><button class="btn outline" id="finishBtn">정리하기</button><button class="btn" id="nextBtn">다음 →</button></div>
+      </div>
+      <div class="help">키보드: ← / → 문제 이동 &nbsp; · &nbsp; Space 타이머 &nbsp; · &nbsp; R 선택의 의미 공개</div>
+    </section>
+  </main>
+  <main class="screen finish" id="finish" hidden>
+    <div class="kicker" style="color:var(--a);font-weight:900">TODAY'S TAKEAWAY</div>
+    <h2>모든 선택에는<br>포기하는 것이 있다.</h2>
+    <p class="lead">우리가 했던 선택을 경제 용어로 정리해 볼까요?</p>
+    <div class="definition-grid"><div class="definition"><b>편익</b><p>어떤 선택으로 얻게 되는 만족감이나 좋은 결과</p></div><div class="definition"><b>기회비용</b><p>포기한 대안 중 가장 가치 있는 대안에서 얻을 수 있었던 편익</p></div><div class="definition"><b>합리적인 선택</b><p>나의 상황과 목표에 맞게 편익과 기회비용을 비교하여 결정하는 것</p></div></div>
+    <section class="class-summary"><h3>우리 반의 선택을 돌아보기</h3><p id="playedSummary"></p><p id="splitSummary"></p><p style="color:#f9d798;font-weight:800">같은 상황에서도 왜 서로 다른 선택을 했을까요?</p></section>
+    <div class="controls"><button class="btn outline" id="returnQuiz">문제로 돌아가기</button><button class="btn accent" id="restartBtn">다시 시작 ↻</button></div>
+  </main>
+</div>
+<div class="overlay" id="overlay" hidden aria-hidden="true">
+  <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="resultTitle" tabindex="-1">
+    <div class="dialog-top"><span class="kicker">CHOICE REVIEW · 편익과 기회비용</span><button class="btn small outline" id="closeResult">닫기 ✕</button></div>
+    <h2 id="resultTitle">어떤 선택을 했나요?</h2>
+    <div class="result-head"><span class="a-color" id="aResult"></span><span class="b-color" id="bResult"></span></div>
+    <div id="voteBar" class="vote-bar"><div class="bar-a" id="barA"></div><div class="bar-b" id="barB"></div></div>
+    <p id="resultCaption" class="result-caption"></p>
+    <div class="analysis-grid">
+      <article class="analysis-card a"><h3 class="a-color" id="aResultTitle"></h3><div class="analysis-row"><small>얻는 편익</small><p id="aBenefit"></p></div><div class="analysis-row"><small>포기한 대안의 편익 (기회비용)</small><p id="aCost"></p></div></article>
+      <article class="analysis-card b"><h3 class="b-color" id="bResultTitle"></h3><div class="analysis-row"><small>얻는 편익</small><p id="bBenefit"></p></div><div class="analysis-row"><small>포기한 대안의 편익 (기회비용)</small><p id="bCost"></p></div></article>
+    </div>
+    <div class="concept"><strong>함께 생각하기:</strong> <span id="discussion"></span></div>
+    <div class="dialog-actions"><button class="btn outline" id="backToVote">투표 화면으로</button><button class="btn accent" id="resultNext">다음 선택 →</button></div>
+  </section>
+</div>
+<div class="toast" id="toast" hidden role="status"></div>
+<script>
+"use strict";
+const questions=[
+{category:"일상 속 선택",title:"딱 하나만 받을 수 있다면?",scenario:"두 가지 선물 중 하나를 무료로 받을 수 있어요.",a:{icon:"🖥️",title:"200만 원 게이밍 PC",detail:"지금 바로 최신 게임을 즐길 수 있다",benefit:"게임, 작업 등에 쓸 수 있는 고성능 PC",cost:"150만 원을 원하는 곳에 자유롭게 쓸 기회"},b:{icon:"💵",title:"현금 150만 원",detail:"내가 원하는 곳에 자유롭게 쓸 수 있다",benefit:"필요한 물건을 골라 사거나 돈을 남겨둘 수 있는 자유",cost:"200만 원 상당의 게이밍 PC를 얻는 기회"},discussion:"가격이 더 높은 물건이 반드시 나에게 더 큰 편익을 줄까요?"},
+{category:"일상 속 선택",title:"나에게 평생 무료 이용권이 생긴다면?",scenario:"다른 조건은 모두 같고, 양도하거나 팔 수 없어요.",a:{icon:"🍕",title:"평생 무료 배달 음식",detail:"먹고 싶은 음식을 주문할 수 있다",benefit:"음식에 드는 비용과 조리 시간을 줄일 수 있음",cost:"대중교통을 무료로 이용하는 혜택"},b:{icon:"🚌",title:"평생 무료 대중교통",detail:"버스·지하철 요금을 내지 않는다",benefit:"이동할 때마다 교통비를 아낄 수 있음",cost:"배달 음식을 무료로 먹을 수 있는 혜택"},discussion:"자주 사용하는 것과 가격이 비싼 것 중 어느 쪽의 편익이 더 클까요?"},
+{category:"일상 속 선택",title:"친구들과 약속이 생겼다!",scenario:"방과 후에 쓸 수 있는 돈은 2만 원뿐. 하나만 선택하세요.",a:{icon:"🍗",title:"친구들과 맛있는 저녁",detail:"2만 원으로 함께 맛있는 시간을 보낸다",benefit:"친구와 함께하는 즐거움과 추억",cost:"내가 원했던 취미 활동을 즐길 수 있는 기회"},b:{icon:"🎮",title:"내가 원했던 게임 구매",detail:"2만 원짜리 게임을 집에서 즐긴다",benefit:"오랫동안 하고 싶었던 게임을 즐기는 만족감",cost:"친구들과 저녁을 먹고 추억을 쌓을 기회"},discussion:"같은 2만 원을 쓰더라도 사람마다 만족감이 다른 이유는 무엇일까요?"},
+{category:"일상 속 선택",title:"열심히 모은 25만 원을 어디에 쓸까?",scenario:"두 일정이 겹치고 각각 경비가 25만 원이에요.",a:{icon:"🎤",title:"좋아하는 가수 콘서트",detail:"기다려 온 공연을 보러 간다",benefit:"좋아하는 가수의 공연을 직접 보는 경험",cost:"친구들과 여행하며 새로운 추억을 만드는 기회"},b:{icon:"🏂",title:"친구들과 겨울 여행",detail:"함께 스키장이나 여행지에 간다",benefit:"여러 친구와 함께 특별한 경험을 하는 즐거움",cost:"기다려 온 콘서트를 직접 보는 기회"},discussion:"어떤 기회가 다시 오기 어렵다고 느껴지나요? 그 점이 선택에 영향을 줄까요?"},
+{category:"시간도 자원이다",title:"오늘 저녁에 딱 두 시간이 남았다면?",scenario:"내일 해야 할 일은 이미 끝냈어요. 남은 두 시간을 한곳에 써야 해요.",a:{icon:"🕹️",title:"친구들과 게임하기",detail:"함께 즐기며 휴식을 취한다",benefit:"휴식과 친구들과의 즐거운 시간",cost:"새로운 기술이나 자격증 공부를 할 시간"},b:{icon:"💻",title:"관심 있는 기술 배우기",detail:"코딩, 디자인, 자격증 등 도전해 보기",benefit:"새로운 능력을 쌓고 성취감을 느낄 기회",cost:"친구들과 게임을 하면서 쉬는 시간"},discussion:"돈을 쓰지 않아도 기회비용이 생기는 이유는 무엇일까요?"},
+{category:"시간도 자원이다",title:"주말에 아르바이트 제안이 왔다!",scenario:"토요일 5시간 동안 두 활동이 겹쳐 있어요.",a:{icon:"👔",title:"아르바이트로 6만 원",detail:"정해진 시간에 일하고 돈을 받는다",benefit:"6만 원의 소득과 일 경험",cost:"친구와 주말 나들이를 하며 쉬는 기회"},b:{icon:"🎡",title:"친구들과 주말 나들이",detail:"일하지 않고 함께 시간을 보낸다",benefit:"휴식과 친구들과 함께하는 시간",cost:"아르바이트로 6만 원을 벌고 경험을 쌓는 기회"},discussion:"받지 못한 6만 원만 기회비용일까요? 경험처럼 돈으로 표현하기 어려운 가치도 있을까요?"},
+{category:"미래의 나",title:"어떤 직장에서 일하고 싶나요?",scenario:"두 직장의 다른 근무 조건은 같다고 가정해요. 금액은 가상 월급입니다.",a:{icon:"🗓️",title:"월급 300만 원",detail:"주 5일 근무 · 주말 이틀 휴식",benefit:"일주일에 쉴 수 있는 날이 더 많음",cost:"한 달에 100만 원 더 받는 기회"},b:{icon:"💼",title:"월급 400만 원",detail:"주 6일 근무 · 하루 휴식",benefit:"매달 100만 원 더 많은 소득",cost:"주말 하루를 더 쉬거나 개인적으로 활용할 기회"},discussion:"월급과 나만의 시간 중 어떤 것이 현재의 나에게 더 중요한가요?"},
+{category:"미래의 나",title:"첫 월급으로 딱 하나를 할 수 있다면?",scenario:"필수 생활비를 내고 30만 원이 남았어요.",a:{icon:"🎁",title:"나를 위한 선물",detail:"갖고 싶었던 물건을 지금 산다",benefit:"첫 월급으로 원했던 물건을 얻는 즐거움",cost:"미래의 목적이나 예상하지 못한 지출에 쓸 돈"},b:{icon:"🐷",title:"미래를 위한 저축",detail:"30만 원을 모아 두기로 한다",benefit:"미래 목적이나 예상하지 못한 지출에 사용할 여유",cost:"지금 원하던 물건을 구매하는 즐거움"},discussion:"나에게 중요한 목표가 무엇인지에 따라 선택은 어떻게 달라질까요?"},
+{category:"미래의 나",title:"두 가지 교육 기회 중 하나만 가능하다면?",scenario:"방학 중 같은 기간에 무료로 진행되는 프로그램이에요.",a:{icon:"🛠️",title:"전공 실무 기술 캠프",detail:"직접 프로젝트를 만들고 기술을 연습한다",benefit:"전공 분야 경험과 기술을 쌓을 기회",cost:"다른 분야를 탐색하며 새로운 사람을 만날 기회"},b:{icon:"🎨",title:"새로운 분야 체험 캠프",detail:"아직 해보지 않은 관심 분야에 도전한다",benefit:"새로운 적성과 관심을 발견하고 사람을 만날 기회",cost:"전공 실무 기술을 더 깊이 연습할 기회"},discussion:"취업과 진학, 관심 분야에 따라 가장 가치 있는 선택이 달라질 수 있을까요?"},
+{category:"조금 더 어려운 선택",title:"지금 받을까, 기다릴까?",scenario:"둘 중 한 가지의 가상 선물을 선택하세요. 약속은 확실히 지켜진다고 가정합니다.",a:{icon:"💸",title:"지금 10만 원 받기",detail:"오늘부터 바로 사용할 수 있다",benefit:"기다리지 않고 현재 필요한 곳에 쓸 수 있음",cost:"1년 뒤 15만 원을 받는 기회"},b:{icon:"⏳",title:"1년 뒤 15만 원 받기",detail:"지금은 받지 않고 기다린다",benefit:"1년 뒤 5만 원 더 많은 금액을 받음",cost:"지금 10만 원을 사용해 만족을 얻는 기회"},discussion:"지금 돈이 꼭 필요한 상황이라면 선택이 달라질까요?"},
+{category:"조금 더 어려운 선택",title:"50만 원을 어디에 사용할까요?",scenario:"지금 쓰지 않으면 각 할인이나 참가 기회는 없어집니다.",a:{icon:"📱",title:"새 휴대폰으로 바꾸기",detail:"현재 휴대폰을 더 좋은 제품으로 교체한다",benefit:"매일 사용하는 기기의 성능과 편리함",cost:"여행에서 새 장소를 경험하는 기회"},b:{icon:"✈️",title:"친구와 여행 떠나기",detail:"새로운 장소에서 추억을 만든다",benefit:"친구와 함께 경험하는 여행의 즐거움",cost:"새 휴대폰의 향상된 성능과 편리함"},discussion:"매일 누리는 만족과 한 번의 특별한 경험 중 어떤 편익을 더 중요하게 생각하나요?"},
+{category:"마지막 선택",title:"같은 5만 원, 더 좋은 소비는?",scenario:"가장 갖고 싶었던 물건과 친구와의 체험 활동이 각각 5만 원이에요.",a:{icon:"👟",title:"오랫동안 원했던 물건",detail:"나에게 꼭 맞는 물건을 구매한다",benefit:"물건을 소유하고 여러 번 사용하는 만족",cost:"친구들과 함께 체험하며 추억을 만드는 기회"},b:{icon:"🎟️",title:"새로운 체험 활동",detail:"친구와 함께 재미있는 경험에 도전한다",benefit:"새로운 경험과 친구들과의 추억",cost:"오랫동안 원했던 물건을 소유하고 사용하는 기회"},discussion:"친구와 다른 답을 골랐다면, 상대의 선택도 합리적일 수 있는 이유는 무엇일까요?"}
+];
+const $=id=>document.getElementById(id);
+const votes=questions.map(()=>({a:0,b:0}));
+const visited=new Set(), reviewed=new Set();
+let index=0, mode="welcome", remaining=20, timer=null, deadline=0, activeBeforeResult=null;
+function setMode(m){mode=m;for(const x of ["welcome","quiz","finish"])$(x).hidden=x!==m;$("homeBtn").disabled=m==="welcome";}
+function pad(n){return String(n).padStart(2,"0")}
+function updateClock(){
+  $("clock").textContent=pad(Math.floor(remaining/60))+":"+pad(remaining%60);
+  $("clock").classList.toggle("urgent",remaining<=5);
+}
+function stopTimer(){
+  if(timer!==null){clearInterval(timer);timer=null;}
+  $("timerBtn").textContent=remaining===0?"↻ 다시":"▶ 시작";
+}
+function resetTimer(){
+  stopTimer();remaining=Number($("duration").value);updateClock();$("timerBtn").textContent="▶ 시작";
+}
+function toggleTimer(){
+  if(timer!==null){remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));stopTimer();updateClock();return;}
+  if(remaining===0)remaining=Number($("duration").value);
+  deadline=Date.now()+remaining*1000;$("timerBtn").textContent="Ⅱ 정지";updateClock();
+  timer=setInterval(()=>{remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));updateClock();if(remaining===0){stopTimer();showToast("선택 시간 종료! 손을 들어 주세요.");}},120);
+}
+let toastTimer;
+function showToast(message){$("toast").textContent=message;$("toast").hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").hidden=true,3500)}
+function clampCount(n){return Math.max(0,Math.min(200,Math.floor(Number(n)||0)))}
+function syncVotes(){votes[index].a=clampCount($("aVote").value);votes[index].b=clampCount($("bVote").value)}
+function readVotesToInputs(){$("aVote").value=votes[index].a;$("bVote").value=votes[index].b}
+function renderQuestion(){
+  const q=questions[index];visited.add(index);
+  $("progressText").textContent=String(index+1).padStart(2,"0")+" / "+questions.length;
+  $("category").textContent=q.category;$("progressBar").style.width=((index+1)/questions.length*100)+"%";
+  $("questionText").textContent=q.title;$("scenario").textContent=q.scenario;
+  for(const key of ["a","b"]){$(key+"Icon").textContent=q[key].icon;$(key+"Title").textContent=q[key].title;$(key+"Detail").textContent=q[key].detail;}
+  readVotesToInputs();$("questionPicker").value=index;$("prevBtn").disabled=index===0;
+  $("nextBtn").textContent=index===questions.length-1?"정리하기 →":"다음 →";
+  resetTimer();setMode("quiz");
+}
+function goTo(n){if(mode==="quiz")syncVotes();index=Math.min(questions.length-1,Math.max(0,n));renderQuestion()}
+function next(){if(index===questions.length-1)finish();else goTo(index+1)}
+function showResult(){
+  if(mode!=="quiz"||!$("overlay").hidden)return;
+  if(timer!==null){remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));stopTimer();updateClock();}
+  syncVotes();readVotesToInputs();reviewed.add(index);
+  const q=questions[index],v=votes[index],total=v.a+v.b,percentage=total?Math.round(v.a/total*100):0;
+  $("aResult").textContent="A · "+v.a+"명";$("bResult").textContent="B · "+v.b+"명";
+  $("voteBar").hidden=!total;
+  $("barA").style.width=(total?percentage:0)+"%";$("barB").style.width=(total?100-percentage:0)+"%";
+  $("barA").textContent=total&&percentage>=12?percentage+"%":"";$("barB").textContent=total&&(100-percentage)>=12?(100-percentage)+"%":"";
+  $("resultCaption").textContent=total?"총 "+total+"명 응답 · "+(v.a===v.b?"두 선택이 동률입니다.":(v.a>v.b?"A":"B")+" 선택이 더 많았어요."):"투표 집계 없이도 선택의 의미를 함께 이야기할 수 있어요.";
+  for(const key of ["a","b"]){$(key+"ResultTitle").textContent=key.toUpperCase()+". "+q[key].title;$(key+"Benefit").textContent=q[key].benefit;$(key+"Cost").textContent=q[key].cost;}
+  $("discussion").textContent=q.discussion;$("resultNext").textContent=index===questions.length-1?"마무리 정리 →":"다음 선택 →";
+  activeBeforeResult=document.activeElement;$("overlay").hidden=false;$("overlay").setAttribute("aria-hidden","false");$("closeResult").focus();
+}
+function closeResult(){
+  if($("overlay").hidden)return;
+  $("overlay").hidden=true;$("overlay").setAttribute("aria-hidden","true");
+  if(activeBeforeResult&&typeof activeBeforeResult.focus==="function")activeBeforeResult.focus();
+}
+function finish(){
+  if(mode==="quiz")syncVotes();if(!$("overlay").hidden)closeResult();stopTimer();
+  $("playedSummary").textContent=questions.length+"문제 중 "+visited.size+"문제를 만났고, "+reviewed.size+"문제의 선택을 되돌아봤어요.";
+  const recorded=votes.map((v,i)=>({...v,i})).filter(v=>v.a+v.b>0);
+  if(recorded.length){const split=recorded.reduce((best,v)=>Math.abs(v.a-v.b)/(v.a+v.b)<Math.abs(best.a-best.b)/(best.a+best.b)?v:best);$("splitSummary").textContent="가장 비슷하게 나뉜 선택: "+questions[split.i].title+" (A "+split.a+"명 / B "+split.b+"명)";}
+  else $("splitSummary").textContent="우리 반이 가장 오래 고민한 질문은 무엇이었나요?";
+  setMode("finish");
+}
+function resetGame(){stopTimer();closeResult();for(const v of votes){v.a=0;v.b=0;}visited.clear();reviewed.clear();index=0;resetTimer();setMode("welcome");}
+questions.forEach((q,i)=>{const opt=document.createElement("option");opt.value=i;opt.textContent=(i+1)+". "+q.title;$("questionPicker").appendChild(opt)});
+$("startBtn").addEventListener("click",()=>goTo(0));
+$("homeBtn").addEventListener("click",()=>{if(confirm("처음으로 돌아갈까요? 투표 기록은 초기화됩니다."))resetGame()});
+$("restartBtn").addEventListener("click",resetGame);
+$("returnQuiz").addEventListener("click",renderQuestion);
+$("prevBtn").addEventListener("click",()=>goTo(index-1));
+$("nextBtn").addEventListener("click",next);
+$("finishBtn").addEventListener("click",finish);
+$("questionPicker").addEventListener("change",e=>goTo(Number(e.target.value)));
+$("timerBtn").addEventListener("click",toggleTimer);
+$("resetTimer").addEventListener("click",resetTimer);
+$("duration").addEventListener("change",resetTimer);
+for(const key of ["a","b"]){$(key+"Vote").addEventListener("input",syncVotes);$(key+"Vote").addEventListener("change",()=>{syncVotes();readVotesToInputs()})}
+document.querySelectorAll("[data-vote]").forEach(btn=>btn.addEventListener("click",()=>{syncVotes();const k=btn.dataset.vote;votes[index][k]=clampCount(votes[index][k]+Number(btn.dataset.delta));readVotesToInputs()}));
+$("clearVotes").addEventListener("click",()=>{votes[index]={a:0,b:0};readVotesToInputs()});
+$("revealBtn").addEventListener("click",showResult);
+$("closeResult").addEventListener("click",closeResult);
+$("backToVote").addEventListener("click",closeResult);
+$("resultNext").addEventListener("click",()=>{closeResult();next()});
+$("fullBtn").addEventListener("click",async()=>{try{if(!document.fullscreenElement){if(!document.documentElement.requestFullscreen)throw new Error();await document.documentElement.requestFullscreen()}else await document.exitFullscreen()}catch(e){showToast("전체 화면을 지원하지 않아요. 브라우저의 F11을 사용해 주세요.")}});
+document.addEventListener("fullscreenchange",()=>{$("fullBtn").textContent=document.fullscreenElement?"⛶ 전체 화면 종료":"⛶ 전체 화면"});
+document.addEventListener("keydown",e=>{
+  if(!$("overlay").hidden){
+    if(e.key==="Escape"){e.preventDefault();closeResult();}
+    else if(e.key==="Tab"){const controls=[...$("overlay").querySelectorAll("button:not([disabled])")],first=controls[0],last=controls.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}
+    return;
+  }
+  if(mode!=="quiz"||["INPUT","SELECT","TEXTAREA"].includes(document.activeElement.tagName))return;
+  if(e.key==="ArrowLeft"){e.preventDefault();if(index>0)goTo(index-1);}
+  else if(e.key==="ArrowRight"){e.preventDefault();next()}
+  else if(e.code==="Space"&&document.activeElement.tagName!=="BUTTON"){e.preventDefault();toggleTimer()}
+  else if(e.key.toLowerCase()==="r"){e.preventDefault();showResult()}
+});
+resetTimer();setMode("welcome");
+</script>
+</body>
+</html>
+
